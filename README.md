@@ -8,6 +8,12 @@ Healthcare Conference*, PMLR 340:611–635, 2026.
 **Paper:** <https://proceedings.mlr.press/v340/huang26b.html> ·
 **PDF:** <https://raw.githubusercontent.com/mlresearch/v340/main/assets/huang26b/huang26b.pdf>
 
+**TL;DR.** In Moyamoya disease, a blood-flow scan taken after an acetazolamide challenge shows how
+much reserve the brain's vessels have, but the challenge adds burden for patients. This project
+predicts the post-challenge cerebral blood flow map from the baseline scan alone. A 3D conditional
+autoencoder (CAE3D) is compared against diffusion, neural-operator, ResNet, 2D and foundation-model
+baselines. The paper also looks at regional failures that whole-brain average metrics can hide.
+
 ## About
 
 The project predicts a post-acetazolamide (ACZ) cerebral blood flow (CBF) map from a baseline (pre-ACZ) ASL CBF
