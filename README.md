@@ -1,33 +1,42 @@
-# cae3d-moyamoya-cbf-synthesis
+# Synthesizing Post-Acetazolamide Cerebral Blood Flow Maps from Baseline MRI in Moyamoya Using 3D Generative AI
 
-Code for **Synthesizing Post-Acetazolamide Cerebral Blood Flow Maps from Baseline MRI in Moyamoya Using 3D
-Generative AI**. Julia Huang, Camila Gonzalez, Rydham Goyal, Aja Zou, Sasha Alexander, Michael Moseley, Moss Y.
+Julia Huang, Camila Gonzalez, Rydham Goyal, Aja Zou, Sasha Alexander, Michael Moseley, Moss Y.
 Zhao\*, Gary K. Steinberg\* (\*shared senior authorship). *Proceedings of the 11th Machine Learning for
 Healthcare Conference*, PMLR 340:611–635, 2026.
 
 **Paper:** <https://proceedings.mlr.press/v340/huang26b.html> ·
 **PDF:** <https://raw.githubusercontent.com/mlresearch/v340/main/assets/huang26b/huang26b.pdf>
 
-**TL;DR.** In Moyamoya disease, a blood-flow scan taken after an acetazolamide challenge shows how
-much reserve the brain's vessels have, but the challenge adds burden for patients. This project
-predicts the post-challenge cerebral blood flow map from the baseline scan alone. A 3D conditional
-autoencoder (CAE3D) is compared against diffusion, neural-operator, ResNet, 2D and foundation-model
-baselines. The paper also looks at regional failures that whole-brain average metrics can hide.
+Can a baseline MRI predict how cerebral blood flow (CBF) changes after acetazolamide (ACZ)? In this retrospective study, CAE3D had the lowest whole-brain mean absolute error, but underestimated the mean increase across vascular territories.
 
-## About
+## Published results
 
-The project predicts a post-acetazolamide (ACZ) cerebral blood flow (CBF) map from a baseline (pre-ACZ) ASL CBF
-map in Moyamoya disease.
+Selected rows from **Table 1** of the [MLHC paper](https://proceedings.mlr.press/v340/huang26b.html). Values are cohort means ± half the bootstrap 95% confidence interval. The full table includes 11 models, with a separate evaluation protocol for the two foundation-model adapters.
 
-- **CAE3D (proposed):** a 3D conditional autoencoder (MONAI 3D U-Net, L1 + SSIM loss).
-- **Baselines:** 3D diffusion variants, an FNO, a 3D ResNet, a 2D slice model, and frozen-encoder foundation
-  adapters.
+| Model | MAE ↓ | SSIM ↑ | PSNR (dB) ↑ |
+| --- | ---: | ---: | ---: |
+| **CAE3D** | **0.066 ± 0.001** | 0.80 ± 0.01 | 24.0 ± 0.1 |
+| FNO 3D | 0.072 ± 0.016 | 0.78 ± 0.06 | 24.0 ± 1.3 |
+| ResNet 3D | 0.072 ± 0.008 | 0.80 ± 0.04 | 23.2 ± 0.8 |
+| Patch 3D | 0.078 ± 0.016 | 0.71 ± 0.06 | 22.9 ± 1.4 |
 
-**Results:** see the paper. This repository is not yet a turnkey reproduction of the paper's tables.
+**Regional limitation.** The mean territorial increase in CBF was 25.8% in the measurements and 16.6% in CAE3D predictions (Table 4). External and prospective validation is still needed. This software is for research use only.
 
-This is research software for retrospective feasibility work. It is **not** a clinical tool.
+<img src="figure-6.png" width="620" alt="Baseline, CAE3D prediction, measured post-ACZ scan and error for the best, median and worst held-out cases by PSNR">
 
-## Models and scripts
+*Figure 6 from Huang et al., MLHC 2026. The bottom row shows a large reconstruction error despite the low cohort-average MAE.*
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Baseline ASL CBF] --> B[3D encoder] --> C[Bottleneck] --> D[3D decoder] --> E[Predicted post-ACZ CBF]
+    B -->|Skip connections| D
+```
+
+The [MONAI 3D U-Net](scripts/week7_train_unet3d.py) uses three downsampling stages and 16, 32, 64 and 128 channels. Training combines L1 and SSIM losses.
+
+## Published models and ablations
 
 | Model | Training script |
 |---|---|
@@ -47,10 +56,25 @@ This is research software for retrospective feasibility work. It is **not** a cl
 to zero at every sampling step, so the model returns its input. Its scores therefore do not reflect a learned
 mapping.
 
+## Exploratory experiments
+
 `Diffusion_3D_Latent/`, `Diffusion_MAISI/`, `Diffusion_Option1/` and `Diffusion_Option2/` are exploratory and
 not part of the paper.
 
-## Usage
+## Quickstart with synthetic data
+
+Run these commands from the repository root in a fresh Python environment. The [metric tests](tests/test_metrics.py) use seeded synthetic 3D volumes and check SSIM, PSNR and empty-mask handling without a GPU or patient data.
+
+```bash
+python -m pip install numpy nibabel scipy scikit-image pytest
+python -m pytest -q tests/test_metrics.py
+```
+
+## Training with authorized data
+
+The Stanford cohort cannot be redistributed publicly. See [data access and layout](data/README.md) for institutional and ethics requirements. No patient volumes or trained weights are included.
+
+The commands below exercise the Week 7 pipeline. Its default cohort differs from the paper’s combined cohort, so these commands alone do not reproduce the tables.
 
 ```bash
 pip install -r requirements.txt
@@ -63,9 +87,6 @@ WEEK7_EVAL_ONLY=1 python scripts/week7_train_unet3d.py
 ```
 
 Scripts are configured through environment variables (see each script's docstring).
-
-**No patient data or trained weights are included.** For data access and the expected file layout, see
-[`data/README.md`](data/README.md).
 
 ## Citation
 
